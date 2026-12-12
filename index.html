@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>NextChai — Engineering Notes on Local-First Browser Tools &amp; WebAssembly</title>
+  <meta name="description" content="Technical notes, measured byte benchmarks, and open-source libraries for client-side PDF stream compression, WebAssembly libjxl decoding, JSON Canvas 1.0 SVG rendering, and zero-drift carpentry layout math." />
+  <link rel="canonical" href="https://nextcy.github.io/nextchai.GitHub.io/" />
+  <style>
+    :root { --bg:#f7f5ef; --card:#ffffff; --ink:#1c1a17; --muted:#57534e; --line:#e5dfd3; --accent:#9a3412; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.68 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"PingFang SC","Microsoft YaHei",sans-serif; }
+    .wrap { max-width:820px; margin:0 auto; padding:2.8rem 1.25rem 4rem; }
+    header { border-bottom:1px solid var(--line); padding-bottom:1.5rem; margin-bottom:2rem; }
+    .eyebrow { font-size:.78rem; font-weight:700; text-transform:uppercase; letter-spacing:.14em; color:var(--accent); }
+    h1 { font-family:Georgia,"Times New Roman",serif; font-size:clamp(1.9rem,4vw,2.6rem); line-height:1.15; margin:.4rem 0 .7rem; }
+    h2 { font-family:Georgia,"Times New Roman",serif; font-size:1.38rem; margin:0 0 .55rem; }
+    p { margin:.55rem 0; color:var(--muted); }
+    a { color:var(--accent); text-decoration:underline; text-underline-offset:.15em; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:1.35rem 1.45rem; margin-bottom:1.2rem; }
+    ul { margin:.6rem 0 0; padding-left:1.2rem; color:var(--muted); }
+    li { margin:.32rem 0; }
+    code { background:#efeadf; padding:.12rem .35rem; border-radius:4px; font-size:.9em; color:var(--ink); }
+    footer { border-top:1px solid var(--line); margin-top:2.4rem; padding-top:1.2rem; font-size:.9rem; color:var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">Engineering Notes · Local-First Web Architecture</div>
+      <h1>Building Zero-Upload File &amp; Layout Tools in the Browser</h1>
+      <p>Architecture notes, reproducible byte-count benchmarks, and open-source components behind <a href="https://moremoretools.com/">MoreMoreTools</a> — a suite of client-side utilities that run entirely in Web Workers and WebAssembly without uploading user files.</p>
+    </header>
+
+    <main>
+      <article class="card">
+        <h2>1. Target-Size PDF Compression Without Heavy PDF Libraries</h2>
+        <p>Strict upload portals (100KB, 200KB, 500KB) often confuse binary kilobytes (<code>200 × 1024 = 204,800</code> bytes) with decimal caps (<code>200,000</code> bytes). By replacing general-purpose PDF writers with a minimal custom PDF cross-reference stream builder alongside <code>PDF.js</code> and an <code>OffscreenCanvas</code> binary search, we cut the background Worker bundle by 48% while returning already-fitting documents byte-for-byte untouched.</p>
+        <ul>
+          <li>Live tools: <a href="https://moremoretools.com/compress-pdf/">PDF Compressor for Upload Limits</a> · <a href="https://moremoretools.com/compress-pdf-to-200kb/">Compress PDF to 200KB (with 3 reproducible test PDFs)</a> · <a href="https://moremoretools.com/compress-scanned-pdf/">Scanned PDF Compressor</a></li>
+          <li>Technical deep-dives: <a href="https://moremoretools.com/blog/how-to-compress-pdf-for-online-form/">Why Online Forms Reject Compressed PDFs</a> · <a href="https://moremoretools.com/blog/why-is-my-pdf-so-large/">Why Is My PDF So Large? Measured Byte Breakdown</a></li>
+          <li>Public benchmark fixtures: <a href="https://github.com/nextCY/moremoretools-test-samples">github.com/nextCY/moremoretools-test-samples</a></li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2>2. Decoding JPEG XL (<code>.jxl</code>) Locally via WebAssembly <code>libjxl</code></h2>
+        <p>Because native desktop and browser support for JPEG XL remains uneven across Windows 10, Linux, and older mobile browsers, decoding <code>.jxl</code> inside a dedicated Web Worker lets users inspect images and batch-export lossless PNG, JPG, or WebP archives without transmitting photos to a cloud converter. Across our reference photo suite, lossless PNG exports measure 8.9×–10.4× larger than source <code>.jxl</code> files, whereas JPG at quality 85 stays within 1.8×–1.9×.</p>
+        <ul>
+          <li>Live tools: <a href="https://moremoretools.com/jxl-viewer/">JXL Viewer</a> · <a href="https://moremoretools.com/jxl-to-png/">JXL to PNG Converter</a> · <a href="https://moremoretools.com/jxl-to-jpg/">JXL to JPG Converter</a></li>
+          <li>Format benchmarks &amp; OS guides: <a href="https://moremoretools.com/blog/what-is-a-jxl-file/">What Is a JXL File? Measured Conversion Ratios</a> · <a href="https://moremoretools.com/blog/how-to-open-jxl-files/">How to Open JXL Files on Windows, macOS &amp; CLI</a></li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2>3. JSON Canvas 1.0 (<code>.canvas</code>) Rendering &amp; Open-Source SVG CLI</h2>
+        <p>Obsidian’s open <a href="https://jsoncanvas.org/">JSON Canvas 1.0</a> format stores infinite-canvas cards, groups, and arrows as plain coordinate JSON. For boards whose 2× raster dimensions exceed browser canvas pixel limits (&gt;16.7M pixels), our viewer automatically falls back to 1× PNG while keeping vector SVG resolution-independent. The standalone SVG renderer is also available as an MIT-licensed zero-dependency library and CLI.</p>
+        <ul>
+          <li>Open-source package: <a href="https://github.com/nextCY/jsoncanvas-to-svg">github.com/nextCY/jsoncanvas-to-svg</a> (<code>npx github:nextCY/jsoncanvas-to-svg</code>)</li>
+          <li>Live tools: <a href="https://moremoretools.com/json-canvas-viewer/">JSON Canvas Viewer</a> · <a href="https://moremoretools.com/json-canvas-to-svg/">JSON Canvas to SVG</a> · <a href="https://moremoretools.com/json-canvas-to-png/">JSON Canvas to PNG</a></li>
+          <li>Schema &amp; sharing notes: <a href="https://moremoretools.com/blog/what-is-a-json-canvas-file/">JSON Canvas 1.0 Schema &amp; Repair Guide</a> · <a href="https://moremoretools.com/blog/open-obsidian-canvas-without-obsidian/">Sharing an Obsidian Canvas Without Obsidian</a></li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2>4. Drift-Free Cumulative Tape-Measure Math for Carpentry Layouts</h2>
+        <p>Stepping off a rounded spacer block (even off by 1/16″ or 1 mm) across ten wall panels or stair notches compounds into visible layout drift at the far corner. Computing every mark cumulatively from a single <code>0</code> origin—in either imperial 1/16″ fractions or metric 0.1 mm—eliminates accumulated rounding error and accounts for bottom-riser finished tread deduction on notched stair stringers.</p>
+        <ul>
+          <li>Live layout planners (imperial &amp; metric): <a href="https://moremoretools.com/board-and-batten-calculator/">Board &amp; Batten Spacing Calculator</a> · <a href="https://moremoretools.com/wainscoting-calculator/">Wainscoting &amp; Picture Frame Molding Calculator</a> · <a href="https://moremoretools.com/stair-stringer-calculator/">Stair Stringer Calculator</a></li>
+          <li>Multilingual editions: <a href="https://moremoretools.com/zh/">简体中文</a> · <a href="https://moremoretools.com/zh-tw/">繁體中文</a> · <a href="https://moremoretools.com/ja/">日本語</a> · <a href="https://moremoretools.com/ko/">한국어</a> · <a href="https://moremoretools.com/de/">Deutsch</a> · <a href="https://moremoretools.com/fr/">Français</a> · <a href="https://moremoretools.com/es/">Español</a> · <a href="https://moremoretools.com/pt/">Português (BR)</a> · <a href="https://moremoretools.com/ru/">Русский</a> · <a href="https://moremoretools.com/hi/">हिन्दी</a></li>
+        </ul>
+      </article>
+    </main>
+
+    <footer>
+      Maintained by <a href="https://github.com/nextCY">NextChai (@nextCY)</a> · Open-source fixtures &amp; code under MIT License.
+    </footer>
+  </div>
+</body>
+</html>
